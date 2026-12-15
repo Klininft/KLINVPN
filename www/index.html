@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kl1ni VPN</title>
+  <style>
+    :root {
+      --bg-primary: #f5f7fa;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-pill: rgba(255, 255, 255, 0.92);
+      --text-primary: #111827;
+      --text-secondary: #6b7280;
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --border: rgba(0, 0, 0, 0.06);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      --wallpaper: none;
+    }
+
+    body.dark {
+      --bg-primary: #0b0f17;
+      --bg-card: rgba(22, 29, 43, 0.86);
+      --bg-pill: rgba(28, 36, 52, 0.92);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.18);
+      --border: rgba(255, 255, 255, 0.08);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      background-image: var(--wallpaper);
+      background-size: cover;
+      background-position: center;
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app {
+      min-height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .timer-box {
+      text-align: center;
+    }
+
+    .status-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .status-label.connected {
+      color: var(--green);
+    }
+
+    .timer-value {
+      font-size: 28px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Center orb button */
+    .orb-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0 22px;
+      position: relative;
+    }
+
+    .orb-wrap {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .orb-wrap:active {
+      transform: scale(0.94);
+    }
+
+    .orb-glow {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+      filter: blur(10px);
+      pointer-events: none;
+      transition: background 0.3s ease, transform 0.3s ease;
+    }
+
+    .orb-wrap.connected .orb-glow {
+      background: radial-gradient(circle, var(--green-soft) 0%, transparent 74%);
+      transform: scale(1.08);
+    }
+
+    .orb-ring {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      background: var(--bg-pill);
+      border: 1.5px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 122, 255, 0.16), inset 0 2px 8px rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .orb-wrap.connected .orb-ring {
+      border-color: var(--green);
+      box-shadow: 0 18px 44px rgba(16, 185, 129, 0.28);
+    }
+
+    .orb-visual {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orb-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .status-pill {
+      margin-top: 14px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .dot.active {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .dot.connecting {
+      background: #f59e0b;
+    }
+
+    /* Quick links */
+    .quick-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      padding: 4px 0;
+    }
+
+    /* Subscription Card */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sub-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sub-title {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .mini-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .mini-btn:active {
+      transform: scale(0.92);
+    }
+
+    .traffic-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .traffic-pill {
+      flex: 1;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .traffic-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 68%;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(52, 211, 153, 0.38));
+      pointer-events: none;
+    }
+
+    .traffic-text {
+      position: relative;
+      z-index: 1;
+    }
+
+    .expire-text {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .lte-row {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Server list */
+    .server-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .server-list.hidden {
+      display: none;
+    }
+
+    .server-item {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: border-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .server-item:active {
+      transform: scale(0.985);
+    }
+
+    .server-item.selected {
+      border-color: var(--accent);
+      background: var(--bg-pill);
+    }
+
+    .server-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .flag {
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .server-name {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .server-proto {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .ping-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Modals: strictly display:none when closed so they NEVER block touches */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 999;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      border-radius: 24px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(148, 163, 184, 0.2);
+      color: var(--text-primary);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 12px 0 6px;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      padding: 12px;
+      font-size: 14px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip-btn {
+      flex: 1;
+      min-width: 110px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">Готово</div>
+
+  <div class="app">
+    <div class="topbar">
+      <button type="button" class="icon-btn" id="btnSettings" aria-label="Настройки">⚙️</button>
+      <div class="timer-box">
+        <div class="status-label" id="statusLabel">ОТКЛЮЧЕНО</div>
+        <div class="timer-value" id="timerValue">00:00:00</div>
+      </div>
+      <button type="button" class="icon-btn" id="btnAdd" aria-label="Добавить ключ">＋</button>
+    </div>
+
+    <div class="orb-section">
+      <button type="button" class="orb-wrap" id="btnPower" aria-label="Подключить VPN">
+        <div class="orb-glow"></div>
+        <div class="orb-ring">
+          <div class="orb-visual" id="orbVisual"></div>
+        </div>
+      </button>
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Готов к подключению • Нидерланды #1</span>
+      </div>
+    </div>
+
+    <div class="quick-row">
+      <button type="button" class="link-btn" id="btnCheckConn">Проверить текущее подключение</button>
+      <button type="button" class="link-btn" id="btnToggleList">Скрыть все</button>
+    </div>
+
+    <div class="card">
+      <div class="sub-header">
+        <div class="sub-title-wrap">
+          <div>
+            <div class="sub-title">Kl1ni VPN | Основная ⇄</div>
+            <div class="sub-meta" id="subMeta">Обновлено сегодня | Автообновление</div>
+          </div>
+        </div>
+        <div class="mini-actions">
+          <button type="button" class="mini-btn" id="btnRefresh" title="Обновить">↻</button>
+          <button type="button" class="mini-btn" id="btnPingAll" title="Пинг серверов">⚡</button>
+          <button type="button" class="mini-btn" id="btnSubInfo" title="Инфо">•••</button>
+        </div>
+      </div>
+
+      <div class="traffic-row">
+        <div class="traffic-pill">
+          <div class="traffic-fill"></div>
+          <span class="traffic-text">790,6GB / ∞</span>
+        </div>
+        <div class="expire-text">Истекает: 21.02.2027</div>
+      </div>
+
+      <div class="lte-row">
+        <span class="dot active"></span>
+        <span>Остаток трафика LTE: 78.8/80GB</span>
+      </div>
+    </div>
+
+    <div class="server-list" id="serverList"></div>
+  </div>
+
+  <!-- Add Key Modal -->
+  <div class="modal-backdrop" id="modalAdd">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title">Добавить ключ или подписку</div>
+        <button type="button" class="close-btn" data-close="modalAdd">✕</button>
+      </div>
+      <label class="field-label" for="keyInput">Вставьте ссылку подписки или ключ (vless://, vmess://, trojan://, ss://)</label>
+      <textarea id="keyInput" rows="4" placeholder="vless://uuid@example.com:443?security=reality#NL-Server"></textarea>
+      <button type="button" class="primary-btn" id="btnSaveKey">Добавить узел</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="modalSettings">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div class="modal-title">Настройки Kl1ni VPN</div>
+        <button type="button" class="close-btn" data-close="modalSettings">✕</button>
+      </div>
+
+      <label class="field-label">Тема оформления</label>
+      <div class="btn-row">
+        <button type="button" class="chip-btn" id="btnThemeLight">☀️ Светлая</button>
+        <button type="button" class="chip-btn" id="btnThemeDark">🌙 Тёмная</button>
+      </div>
+
+      <label class="field-label">Иконка кнопки подключения</label>
+      <div class="btn-row">
+        <button type="button" class="chip-btn" id="btnIconFlower">🌸 3D Цветок</button>
+        <button type="button" class="chip-btn" id="btnIconShield">🛡️ Щит</button>
+        <label class="chip-btn" style="cursor:pointer;">
+          🖼️ Своё фото
+          <input type="file" id="inputIconFile" accept="image/*" style="display:none;" />
+        </label>
+      </div>
+
+      <label class="field-label">Обои экрана</label>
+      <div class="btn-row">
+        <label class="chip-btn" style="cursor:pointer;">
+          🌄 Загрузить обои
+          <input type="file" id="inputBgFile" accept="image/*" style="display:none;" />
+        </label>
+        <button type="button" class="chip-btn" id="btnResetBg">Сбросить фон</button>
+      </div>
+
+      <button type="button" class="primary-btn" id="btnResetAll" style="background:#ef4444;">Сбросить настройки по умолчанию</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var defaultServers = [
+        { id: 'nl1', flag: '🇳🇱', name: 'Нидерланды #1 • Амстердам', proto: 'VLESS • Reality • TCP', ping: 34 },
+        { id: 'de1', flag: '🇩🇪', name: 'Германия #2 • Франкфурт', proto: 'VLESS • Reality • gRPC', ping: 41 },
+        { id: 'fi1', flag: '🇫🇮', name: 'Финляндия #3 • Хельсинки', proto: 'VLESS • XTLS-Vision', ping: 29 },
+        { id: 'us1', flag: '🇺🇸', name: 'США #4 • Нью-Йорк', proto: 'Trojan • TLS', ping: 112 }
+      ];
+
+      var state = {
+        connected: false,
+        connecting: false,
+        seconds: 0,
+        timerId: null,
+        selectedId: 'nl1',
+        listHidden: false,
+        servers: defaultServers.slice()
+      };
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function showToast(msg) {
+        var el = byId('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2200);
+      }
+
+      function getFlowerSvg() {
+        return '<svg width="96" height="96" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<radialGradient id="p1" cx="35%" cy="30%" r="70%">' +
+              '<stop offset="0%" stop-color="#93c5fd"/>' +
+              '<stop offset="55%" stop-color="#3b82f6"/>' +
+              '<stop offset="100%" stop-color="#1d4ed8"/>' +
+            '</radialGradient>' +
+            '<radialGradient id="core" cx="40%" cy="35%" r="65%">' +
+              '<stop offset="0%" stop-color="#ffffff"/>' +
+              '<stop offset="100%" stop-color="#bae6fd"/>' +
+            '</radialGradient>' +
+          '</defs>' +
+          '<g transform="translate(60,60)">' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(0)"/>' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(60)"/>' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(120)"/>' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(180)"/>' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(240)"/>' +
+            '<ellipse cx="0" cy="-26" rx="15" ry="26" fill="url(#p1)" opacity="0.92" transform="rotate(300)"/>' +
+            '<circle cx="0" cy="0" r="14" fill="url(#core)"/>' +
+          '</g>' +
+        '</svg>';
+      }
+
+      function getShieldSvg() {
+        return '<svg width="84" height="84" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M50 10 L82 24 V50 C82 71 68 85 50 92 C32 85 18 71 18 50 V24 L50 10 Z" fill="#007aff"/>' +
+          '<path d="M37 51 L46 60 L65 40" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+        '</svg>';
+      }
+
+      function renderOrbVisual() {
+        var box = byId('orbVisual');
+        if (!box) return;
+        var mode = localStorage.getItem('kl1ni_icon_mode') || 'flower';
+        var customImg = localStorage.getItem('kl1ni_icon_img');
+        if (mode === 'custom' && customImg) {
+          box.innerHTML = '<img src="' + customImg + '" alt="VPN" />';
+        } else if (mode === 'shield') {
+          box.innerHTML = getShieldSvg();
+        } else {
+          box.innerHTML = getFlowerSvg();
+        }
+      }
+
+      function applySavedTheme() {
+        var theme = localStorage.getItem('kl1ni_theme') || 'light';
+        document.body.classList.toggle('dark', theme === 'dark');
+        var bg = localStorage.getItem('kl1ni_bg');
+        document.documentElement.style.setProperty('--wallpaper', bg ? 'url("' + bg + '")' : 'none');
+      }
+
+      function formatTime(sec) {
+        var h = String(Math.floor(sec / 3600)).padStart(2, '0');
+        var m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+        var s = String(sec % 60).padStart(2, '0');
+        return h + ':' + m + ':' + s;
+      }
+
+      function getSelectedServer() {
+        for (var i = 0; i < state.servers.length; i++) {
+          if (state.servers[i].id === state.selectedId) return state.servers[i];
+        }
+        return state.servers[0] || { flag: '🌐', name: 'Автовыбор', ping: 35 };
+      }
+
+      function updateStatusUI() {
+        var orb = byId('btnPower');
+        var label = byId('statusLabel');
+        var dot = byId('statusDot');
+        var text = byId('statusText');
+        var srv = getSelectedServer();
+
+        orb.classList.toggle('connected', state.connected);
+        label.classList.toggle('connected', state.connected);
+        dot.className = 'dot' + (state.connected ? ' active' : (state.connecting ? ' connecting' : ''));
+
+        if (state.connecting) {
+          label.textContent = 'ПОДКЛЮЧЕНИЕ...';
+          text.textContent = 'Установка туннеля • ' + srv.name;
+        } else if (state.connected) {
+          label.textContent = 'ПОДКЛЮЧЕНО';
+          text.textContent = 'Защищено • ' + srv.name + ' (' + srv.ping + ' мс)';
+        } else {
+          label.textContent = 'ОТКЛЮЧЕНО';
+          text.textContent = 'Готов к подключению • ' + srv.name;
+        }
+      }
+
+      function renderServers() {
+        var list = byId('serverList');
+        if (!list) return;
+        list.innerHTML = '';
+        state.servers.forEach(function (srv) {
+          var row = document.createElement('div');
+          row.className = 'server-item' + (srv.id === state.selectedId ? ' selected' : '');
+          row.innerHTML =
+            '<div class="server-left">' +
+              '<span class="flag">' + srv.flag + '</span>' +
+              '<div>' +
+                '<div class="server-name">' + srv.name + '</div>' +
+                '<div class="server-proto">' + srv.proto + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="ping-badge">' + srv.ping + ' ms</span>';
+          row.addEventListener('click', function () {
+            state.selectedId = srv.id;
+            renderServers();
+            updateStatusUI();
+            showToast('Выбран узел: ' + srv.name);
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function toggleConnection() {
+        if (state.connecting) return;
+        if (state.connected) {
+          state.connected = false;
+          clearInterval(state.timerId);
+          state.seconds = 0;
+          byId('timerValue').textContent = '00:00:00';
+          updateStatusUI();
+          showToast('VPN отключён');
+          return;
+        }
+
+        state.connecting = true;
+        updateStatusUI();
+        setTimeout(function () {
+          state.connecting = false;
+          state.connected = true;
+          state.seconds = 0;
+          clearInterval(state.timerId);
+          state.timerId = setInterval(function () {
+            state.seconds += 1;
+            byId('timerValue').textContent = formatTime(state.seconds);
+          }, 1000);
+          updateStatusUI();
+          showToast('Подключено к ' + getSelectedServer().name);
+        }, 550);
+      }
+
+      function openModal(id) {
+        var m = byId(id);
+        if (m) m.classList.add('open');
+      }
+
+      function closeModal(id) {
+        var m = byId(id);
+        if (m) m.classList.remove('open');
+      }
+
+      function init() {
+        try {
+          var saved = localStorage.getItem('kl1ni_servers');
+          if (saved) {
+            var parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) state.servers = parsed;
+          }
+        } catch (e) {}
+
+        applySavedTheme();
+        renderOrbVisual();
+        renderServers();
+        updateStatusUI();
+
+        byId('btnPower').addEventListener('click', toggleConnection);
+        byId('statusPill').addEventListener('click', toggleConnection);
+        byId('btnSettings').addEventListener('click', function () { openModal('modalSettings'); });
+        byId('btnAdd').addEventListener('click', function () { openModal('modalAdd'); });
+
+        document.querySelectorAll('[data-close]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            closeModal(btn.getAttribute('data-close'));
+          });
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(function (backdrop) {
+          backdrop.addEventListener('click', function (e) {
+            if (e.target === backdrop) backdrop.classList.remove('open');
+          });
+        });
+
+        byId('btnToggleList').addEventListener('click', function () {
+          state.listHidden = !state.listHidden;
+          byId('serverList').classList.toggle('hidden', state.listHidden);
+          byId('btnToggleList').textContent = state.listHidden ? 'Показать все' : 'Скрыть все';
+        });
+
+        byId('btnCheckConn').addEventListener('click', function () {
+          var srv = getSelectedServer();
+          showToast(state.connected ? ('Активен: ' + srv.name + ' (' + srv.ping + ' мс)') : 'Туннель выключен • Нажмите на кнопку в центре');
+        });
+
+        byId('btnPingAll').addEventListener('click', function () {
+          state.servers.forEach(function (s) {
+            s.ping = Math.max(22, Math.min(145, s.ping + Math.floor(Math.random() * 13) - 6));
+          });
+          renderServers();
+          updateStatusUI();
+          showToast('Пинг серверов обновлён');
+        });
+
+        byId('btnRefresh').addEventListener('click', function () {
+          byId('subMeta').textContent = 'Обновлено только что | Автообновление';
+          showToast('Подписка обновлена');
+        });
+
+        byId('btnSubInfo').addEventListener('click', function () {
+          showToast('Тариф: Безлимит • Узлов: ' + state.servers.length);
+        });
+
+        byId('btnSaveKey').addEventListener('click', function () {
+          var raw = (byId('keyInput').value || '').trim();
+          if (!raw) {
+            showToast('Вставьте ключ или ссылку');
+            return;
+          }
+          var label = 'Пользовательский узел #' + (state.servers.length + 1);
+          if (raw.indexOf('#') !== -1) {
+            try {
+              label = decodeURIComponent(raw.split('#')[1]).trim() || label;
+            } catch (e) {
+              label = raw.split('#')[1].trim() || label;
+            }
+          }
+          var proto = raw.split('://')[0].toUpperCase();
+          if (proto.length > 12 || proto.indexOf('HTTP') === 0) proto = 'SUBSCRIPTION • VLESS';
+          var newSrv = {
+            id: 'srv_' + Date.now(),
+            flag: '🌐',
+            name: label,
+            proto: proto,
+            ping: 38
+          };
+          state.servers.unshift(newSrv);
+          state.selectedId = newSrv.id;
+          try { localStorage.setItem('kl1ni_servers', JSON.stringify(state.servers)); } catch (e) {}
+          byId('keyInput').value = '';
+          closeModal('modalAdd');
+          renderServers();
+          updateStatusUI();
+          showToast('Добавлен: ' + label);
+        });
+
+        byId('btnThemeLight').addEventListener('click', function () {
+          localStorage.setItem('kl1ni_theme', 'light');
+          applySavedTheme();
+          showToast('Светлая тема');
+        });
+
+        byId('btnThemeDark').addEventListener('click', function () {
+          localStorage.setItem('kl1ni_theme', 'dark');
+          applySavedTheme();
+          showToast('Тёмная тема');
+        });
+
+        byId('btnIconFlower').addEventListener('click', function () {
+          localStorage.setItem('kl1ni_icon_mode', 'flower');
+          renderOrbVisual();
+          showToast('Установлен 3D-цветок');
+        });
+
+        byId('btnIconShield').addEventListener('click', function () {
+          localStorage.setItem('kl1ni_icon_mode', 'shield');
+          renderOrbVisual();
+          showToast('Установлен щит');
+        });
+
+        byId('inputIconFile').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              localStorage.setItem('kl1ni_icon_img', ev.target.result);
+              localStorage.setItem('kl1ni_icon_mode', 'custom');
+              renderOrbVisual();
+              showToast('Фото кнопки обновлено');
+            } catch (err) {
+              showToast('Файл слишком большой');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+
+        byId('inputBgFile').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              localStorage.setItem('kl1ni_bg', ev.target.result);
+              applySavedTheme();
+              showToast('Обои установлены');
+            } catch (err) {
+              showToast('Файл слишком большой');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+
+        byId('btnResetBg').addEventListener('click', function () {
+          localStorage.removeItem('kl1ni_bg');
+          applySavedTheme();
+          showToast('Фон сброшен');
+        });
+
+        byId('btnResetAll').addEventListener('click', function () {
+          localStorage.clear();
+          state.servers = defaultServers.slice();
+          state.selectedId = 'nl1';
+          applySavedTheme();
+          renderOrbVisual();
+          renderServers();
+          updateStatusUI();
+          closeModal('modalSettings');
+          showToast('Настройки сброшены');
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

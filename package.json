@@ -1,0 +1,13 @@
+{
+  "name": "kl1ni-vpn",
+  "version": "1.0.1",
+  "description": "Kl1ni VPN Android App",
+  "scripts": {
+    "build": "echo Ready"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
